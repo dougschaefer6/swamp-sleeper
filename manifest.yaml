@@ -19,3 +19,7 @@ models:
   - sleeper/sleeper.ts
 workflows:
   - sleeper-league-snapshot.yaml
+
+# Resolve models, workflows and skills relative to this manifest (repo-root layout).
+paths:
+  base: manifest
