@@ -2,8 +2,8 @@
 
 A [swamp](https://github.com/swamp-club/swamp) model for
 [Sleeper](https://sleeper.com), the fantasy sports platform. It reads league
-state — settings and scoring, rosters, matchups, transactions, drafts, playoff
-brackets, and the league-wide waiver-wire trend — and lands all of it in the
+state (settings and scoring, rosters, matchups, transactions, drafts, playoff
+brackets, and the league-wide waiver-wire trend) and lands all of it in the
 swamp data model where CEL expressions and workflows can reach it.
 
 Sleeper's public API is **read-only and unauthenticated**. There is no API key,
@@ -11,6 +11,8 @@ no OAuth, and no write surface: nothing here can set a lineup, submit a waiver
 claim, or propose a trade. This model is a pure observer.
 
 ## Installation
+
+The extension installs from the swamp registry with a single pull:
 
 ```bash
 swamp extension pull @dougschaefer/sleeper
@@ -26,24 +28,32 @@ swamp model create @dougschaefer/sleeper sleeper-nfl \
   --global-arg defaultLeagueId=1234567890123456789
 ```
 
-`defaultLeagueId` is optional but worth setting — it saves passing `leagueId` to
-every league method. To find it, create the definition with just the username,
+`defaultLeagueId` is optional but worth setting, since it saves passing
+`leagueId` to every league method. To find it, create the definition with just the username,
 then run `leagues`:
 
 ```bash
 swamp model @dougschaefer/sleeper method run leagues sleeper-nfl
 ```
 
+The full set of global arguments, with their defaults, is below; only
+`username` is required.
+
 | Global argument   | Default                      | Purpose                                |
 | ----------------- | ---------------------------- | -------------------------------------- |
 | `username`        | _(required)_                 | Sleeper username, case-insensitive     |
 | `sport`           | `nfl`                        | Sleeper sport code                     |
-| `defaultLeagueId` | —                            | League used when `leagueId` is omitted |
+| `defaultLeagueId` | none                         | League used when `leagueId` is omitted |
 | `baseUrl`         | `https://api.sleeper.app/v1` | API base URL                           |
 | `cdnUrl`          | `https://sleepercdn.com`     | CDN that serves avatars                |
 | `timeoutMs`       | `30000`                      | Per-request timeout                    |
 
 ## Methods
+
+Every method is a read, since Sleeper offers no write surface, and the league
+methods fall back to `defaultLeagueId` when no `leagueId` is passed. The two
+player-catalogue methods, `syncPlayers` and `findPlayers`, are covered in more
+detail below.
 
 | Method             | Reads                                                                     |
 | ------------------ | ------------------------------------------------------------------------- |
@@ -75,12 +85,15 @@ swamp model @dougschaefer/sleeper method run syncPlayers sleeper-nfl
 ```
 
 Sleeper asks that this be pulled no more than once a day. Enrichment is
-best-effort — if the catalogue has never been synced, reads still succeed and
+best-effort: if the catalogue has never been synced, reads still succeed and
 report players by raw ID, with `playersEnriched: false` on the resource saying
 so. `findPlayers` is the exception: it reads only the cache, so it fails with an
 actionable error rather than returning nothing.
 
 ### Examples
+
+These cover the reads I reach for most during a season, from standings to the
+waiver wire:
 
 ```bash
 # Standings, with owners and team names joined
@@ -132,10 +145,10 @@ not-found is always an error:
 Error: Sleeper has no record at /user/notarealuser: HTTP 200 with a null body
 ```
 
-**A genuinely empty collection is a real answer.** Before a draft, rosters exist
+**An empty collection, on the other hand, is a real answer.** Before a draft, rosters exist
 with no players, and matchups, transactions, and draft picks all return `[]`.
 That is the league's true state, so every collection resource carries an
-explicit `count` and `empty`, plus a specific flag where one helps —
+explicit `count` and `empty`, plus a specific flag where one helps:
 `playersDrafted` on rosters, `orderKnown` on a draft, `decided` on a bracket. An
 empty result is never silently discarded and never reported as a failure.
 
@@ -153,4 +166,4 @@ Transient `429` and `5xx` responses are retried with backoff, honouring
 
 ## License
 
-MIT — see `LICENSE.txt`.
+MIT. See `LICENSE.txt` for details.
